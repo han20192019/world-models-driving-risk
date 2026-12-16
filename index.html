@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Han Qi, Wenhao Ding, Shuhong Zheng, Chaowei Xiao, Xinshuo Weng, Boris Ivanovic, Marco Pavone, Heng Yang, Sushant Veer">
+  <meta name="theme-color" content="#1b1f24">
+  <title>Do World Models Help Vision–Language Models Anticipate Driving Risks?</title>
+  <meta name="description" content="Yes. Adding world-model predictions to a vision–language model raises driving-safety F1 by 5.2–24.3 points in 9 of 9 pairings. Watch the forecasts and explore the results.">
+  <meta property="og:title" content="Do World Models Help Vision–Language Models Anticipate Driving Risks?">
+  <meta property="og:description" content="Yes, in 9 of 9 model pairings. Watch world-model forecasts next to what really happened.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/media/recorded-scenes.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#play">Skip to content</a>
+
+  <header class="top" id="top">
+    <a class="mark" href="#hero" aria-label="Back to top">WM<span>×</span>VLM</a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="#play">Play</a>
+      <a href="#forecasts">Forecasts</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#scenes">Scenes</a>
+    </nav>
+    <a class="btn btn-yellow btn-small" data-paper href="assets/paper.pdf" target="_blank" rel="noopener">Paper</a>
+  </header>
+
+  <main>
+    <!-- Hero: nine recorded clips; the bar underneath shows which part models may see. -->
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <video class="hero-video" id="hero-video" muted loop playsinline autoplay preload="auto" poster="assets/media/recorded-scenes.jpg" aria-hidden="true">
+        <source src="assets/media/recorded-scenes.mp4" type="video/mp4">
+      </video>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-copy wrap">
+        <h1 id="hero-title">Do world models help vision–language models anticipate driving risks?</h1>
+        <p class="hero-authors" id="authors" hidden></p>
+        <p class="hero-affiliations" id="affiliations" hidden></p>
+        <p class="hero-answer"><b>Yes.</b> In 9 of 9 model pairings, with up to 24.3 more points of F1.</p>
+        <div class="hero-actions">
+          <a class="btn btn-yellow" data-paper href="assets/paper.pdf" target="_blank" rel="noopener">Read the paper</a>
+          <a class="btn btn-ghost" href="#play">Try it yourself</a>
+          <a class="btn btn-ghost" href="#forecasts">Watch forecasts</a>
+          <a class="btn btn-ghost" id="code-link" hidden target="_blank" rel="noopener">Code</a>
+        </div>
+      </div>
+      <div class="hero-timeline" id="hero-timeline" data-phase="observed">
+        <div class="wrap hero-timeline-inner">
+          <div class="cut-bar" aria-hidden="true"><i class="cut-fill"></i><i class="cut-line"></i></div>
+          <p class="cut-caption"><span id="hero-phase">The models see this much</span><button type="button" class="link-button" id="hero-pause" aria-pressed="false">Pause video</button></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guessing game with the nine recorded clips. -->
+    <section class="band band-dark" id="play" aria-labelledby="play-title">
+      <div class="wrap">
+        <div class="head">
+          <h2 id="play-title">You get 0.8 seconds. Safe or unsafe?</h2>
+          <p>That is all the models see. Make the call, then watch what the dashcam recorded.</p>
+        </div>
+        <div class="game" id="game" data-phase="guess">
+          <div class="game-screen">
+            <div class="crop"><video id="game-video" muted playsinline preload="metadata" aria-label="Driving clip"></video></div>
+            <div class="game-tag" id="game-tag">Observed · loops</div>
+            <div class="cut-bar game-bar" aria-hidden="true"><i class="cut-fill" id="game-fill"></i><i class="cut-line"></i></div>
+          </div>
+          <div class="game-side">
+            <p class="game-count"><span id="game-number">Clip 1 of 7</span><span id="game-score">Score 0</span></p>
+            <div class="game-guess" id="game-guess">
+              <button type="button" class="call call-safe" data-guess="safe">Safe</button>
+              <button type="button" class="call call-unsafe" data-guess="unsafe">Unsafe</button>
+            </div>
+            <div class="game-result" id="game-result" hidden>
+              <p class="verdict" id="game-verdict"></p>
+              <p class="verdict-detail" id="game-detail"></p>
+              <div class="game-next">
+                <button type="button" class="btn btn-yellow" id="game-next">Next clip</button>
+                <button type="button" class="btn btn-ghost" id="game-replay">Replay</button>
+              </div>
+            </div>
+            <div class="game-dots" id="game-dots" role="group" aria-label="Choose a clip"></div>
+            <p class="game-final" id="game-final" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Decoded world-model forecasts beside the recorded future. -->
+    <section class="band band-dark band-join" id="forecasts" aria-labelledby="forecast-title">
+      <div class="wrap">
+        <div class="head">
+          <h2 id="forecast-title">The world model imagines what comes next.</h2>
+          <p>Left: what happened. Right: what the model predicted from the same 0.8 seconds.</p>
+        </div>
+        <div class="fc" id="fc" data-phase="observed">
+          <div class="fc-screens">
+            <figure class="fc-pane fc-real"><video id="fc-real" muted playsinline preload="none" poster="assets/media/forecast_01.jpg" aria-label="Recorded video"></video><figcaption id="fc-real-label">Observed</figcaption></figure>
+            <figure class="fc-pane fc-pred"><video id="fc-pred" muted playsinline preload="none" poster="assets/media/forecast_01.jpg" aria-label="World-model forecast"></video><figcaption id="fc-pred-label">Observed</figcaption></figure>
+          </div>
+          <div class="fc-controls">
+            <button type="button" class="round" id="fc-toggle" aria-label="Play">▶</button>
+            <div class="cut-bar fc-bar"><i class="cut-fill" id="fc-fill" aria-hidden="true"></i><i class="cut-line" aria-hidden="true"></i><input type="range" id="fc-seek" min="0" max="4" step="0.01" value="0" aria-label="Clip position"></div>
+            <output id="fc-time">0.0 s</output>
+            <button type="button" class="pill" id="fc-speed" aria-label="Playback speed">0.5×</button>
+          </div>
+        </div>
+        <div class="fc-picker" id="fc-picker" role="group" aria-label="Choose a scene"></div>
+        <p class="fine" id="fc-note">Forecasts are sharpest right after the cutoff and blur further out. The safety model reads the world model's features directly, not these pixels.</p>
+      </div>
+    </section>
+
+    <!-- Method: one clickable pipeline. -->
+    <section class="band band-light" id="method" aria-labelledby="method-title">
+      <div class="wrap">
+        <div class="head">
+          <h2 id="method-title">See the past. Predict the future. Judge the risk.</h2>
+          <p>Pick a world model and run the pipeline.</p>
+        </div>
+        <div class="pipe" id="pipe">
+          <div class="pipe-tabs" role="group" aria-label="World model">
+            <button type="button" data-wm="cosmos" class="is-on" aria-pressed="true">Cosmos</button>
+            <button type="button" data-wm="vista" aria-pressed="false">Vista</button>
+            <button type="button" data-wm="vjepa" aria-pressed="false">V-JEPA2</button>
+            <button type="button" class="btn btn-ink btn-small pipe-run" id="pipe-run">Run it</button>
+          </div>
+          <div class="pipe-flow" id="pipe-flow">
+            <div class="pipe-step step-history">
+              <div class="frames"><img src="assets/media/forecast_02.jpg" alt="" width="768" height="432" loading="lazy"><img src="assets/media/forecast_02.jpg" alt="" width="768" height="432" loading="lazy"><img src="assets/media/forecast_02.jpg" alt="Dashcam frame before the cutoff" width="768" height="432" loading="lazy"></div>
+              <h3>Dashcam history</h3><p>Frames before the cutoff</p>
+            </div>
+            <div class="pipe-arrow" aria-hidden="true"></div>
+            <div class="pipe-step step-wm">
+              <div class="wm-box"><b id="wm-name">Cosmos-Predict2.5</b><span id="wm-kind">Generative video model</span></div>
+              <h3>World model</h3><p id="wm-detail">Predicts the continuation in 7 denoising steps</p>
+            </div>
+            <div class="pipe-arrow" aria-hidden="true"></div>
+            <div class="pipe-step step-tokens">
+              <div class="tokens" id="tokens" aria-hidden="true"></div>
+              <h3 id="token-count">24 future tokens</h3><p>Predicted features, no video decoding</p>
+            </div>
+            <div class="pipe-arrow" aria-hidden="true"></div>
+            <div class="pipe-step step-vlm">
+              <div class="vlm-box"><b>Qwen VLM</b><span>history + future tokens</span></div>
+              <h3>Vision–language model</h3><p>Reads both, answers one question</p>
+            </div>
+            <div class="pipe-arrow" aria-hidden="true"></div>
+            <div class="pipe-step step-out">
+              <div class="out-box" id="out-box"><span>Safe</span><span>Unsafe</span></div>
+              <h3>Safety call</h3><p>1.5 s before the event</p>
+            </div>
+          </div>
+          <div class="pipe-foot">
+            <p class="fine">No future frames reach either model at test time.</p>
+            <button type="button" class="link-button" data-figure="assets/figures/architecture.webp" data-caption="Full architecture from the paper.">See the full architecture</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results. -->
+    <section class="band band-light band-join" id="results" aria-labelledby="results-title">
+      <div class="wrap">
+        <div class="head">
+          <h2 id="results-title">Fusion wins. Every time we tried it.</h2>
+          <p>25,967 Nexar validation clips. Click any dot.</p>
+        </div>
+
+        <div class="card" id="race-card">
+          <div class="card-top">
+            <h3>21 models, one road</h3>
+            <div class="seg" role="group" aria-label="Metric" id="race-metric">
+              <button type="button" data-metric="f1" class="is-on" aria-pressed="true">F1</button>
+              <button type="button" data-metric="p" aria-pressed="false">Precision</button>
+              <button type="button" data-metric="r" aria-pressed="false">Recall</button>
+              <button type="button" data-metric="acc" aria-pressed="false">Accuracy</button>
+            </div>
+          </div>
+          <div class="race" id="race"></div>
+          <div class="race-axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+          <p class="race-detail" id="race-detail" aria-live="polite"></p>
+        </div>
+
+        <div class="card" id="pair-card">
+          <div class="card-top">
+            <h3>9 of 9 pairings beat their own baseline</h3>
+            <div class="seg" role="group" aria-label="Metric" id="pair-metric">
+              <button type="button" data-metric="f1" class="is-on" aria-pressed="true">F1</button>
+              <button type="button" data-metric="acc" aria-pressed="false">Accuracy</button>
+            </div>
+          </div>
+          <div class="legend" id="pair-legend" role="group" aria-label="Highlight a world model"></div>
+          <div class="pairs" id="pairs"></div>
+          <p class="fine" id="pair-note"></p>
+        </div>
+
+        <div class="split">
+          <div class="card" id="transfer-card">
+            <div class="card-top">
+              <h3>It travels to data it never saw</h3>
+              <div class="seg" role="group" aria-label="Dataset" id="transfer-set">
+                <button type="button" data-set="waymo" class="is-on" aria-pressed="true">Waymo</button>
+                <button type="button" data-set="dada" aria-pressed="false">DADA-2000</button>
+                <button type="button" data-set="dota" aria-pressed="false">DoTA</button>
+              </div>
+            </div>
+            <p class="big-delta"><b id="transfer-delta">+15.1</b><span id="transfer-caption">F1 points for Cosmos + VLM, zero-shot</span></p>
+            <div class="bars" id="transfer-bars"></div>
+            <p class="fine">No fine-tuning on the target data. Only the Cosmos pairing improves on all three.</p>
+          </div>
+
+          <div class="card" id="fix-card">
+            <div class="card-top"><h3>4 fixes for every new mistake</h3></div>
+            <canvas class="waffle" id="waffle" width="640" height="300" role="img" aria-label="1,542 baseline errors fixed and 381 new errors, out of 1,923 clips where the two models disagree"></canvas>
+            <p class="waffle-key"><span class="key key-fix"><b>1,542</b> baseline errors fixed</span><span class="key key-break"><b>381</b> new errors</span></p>
+            <p class="fine">The 1,923 clips where Cosmos + Qwen3-2B and Qwen3-2B disagree.</p>
+          </div>
+        </div>
+
+        <div class="card" id="where-card">
+          <div class="card-top">
+            <h3>Where prediction helps most</h3>
+            <div class="seg" role="group" aria-label="Grouping" id="where-group">
+              <button type="button" data-group="interaction" class="is-on" aria-pressed="true">By interaction</button>
+              <button type="button" data-group="motion" aria-pressed="false">By motion</button>
+            </div>
+          </div>
+          <div class="diverge" id="diverge"></div>
+          <p class="fine">Counts of fixed (right) and new (left) errors among the disagreements. Categories were labelled automatically.</p>
+        </div>
+
+        <div class="card" id="more-card">
+          <div class="card-top">
+            <h3 id="more-title">It also holds for harder questions</h3>
+            <div class="seg seg-wrap" role="group" aria-label="Experiment" id="more-tabs">
+              <button type="button" data-more="levels" class="is-on" aria-pressed="true">Three safety levels</button>
+              <button type="button" data-more="actions" aria-pressed="false">Ego actions</button>
+              <button type="button" data-more="interface" aria-pressed="false">Tokens vs. images</button>
+              <button type="button" data-more="challenge" aria-pressed="false">Nexar challenge</button>
+            </div>
+          </div>
+          <div class="bars bars-grouped" id="more-bars"></div>
+          <div class="more-foot"><p class="fine" id="more-note"></p><button type="button" class="link-button" id="more-figure" hidden></button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene wall. -->
+    <section class="band band-dark" id="scenes" aria-labelledby="scenes-title">
+      <div class="wrap">
+        <div class="head head-row">
+          <h2 id="scenes-title">Nine real scenes.</h2>
+          <div class="seg seg-dark" role="group" aria-label="Filter scenes" id="wall-filter">
+            <button type="button" data-filter="all" class="is-on" aria-pressed="true">All</button>
+            <button type="button" data-filter="safe" aria-pressed="false">Safe</button>
+            <button type="button" data-filter="minor unsafe" aria-pressed="false">Near miss</button>
+            <button type="button" data-filter="very unsafe" aria-pressed="false">Collision</button>
+          </div>
+        </div>
+        <div class="wall" id="wall"></div>
+        <div class="strips">
+          <button type="button" class="strip" data-figure="assets/figures/case-night.webp" data-caption="Night-time traffic: observed frames, recorded future, and the world-model forecast."><img src="assets/figures/case-night.webp" alt="Frame-by-frame timeline of a night-time scene" width="2568" height="782" loading="lazy"><span>Frame by frame: night traffic</span></button>
+          <button type="button" class="strip" data-figure="assets/figures/case-intersection.webp" data-caption="Daytime intersection: observed frames, recorded future, and the world-model forecast."><img src="assets/figures/case-intersection.webp" alt="Frame-by-frame timeline of a daytime intersection" width="2568" height="782" loading="lazy"><span>Frame by frame: intersection</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paper. -->
+    <section class="band band-yellow" id="paper" aria-labelledby="paper-title">
+      <div class="wrap paper">
+        <div>
+          <h2 id="paper-title">Read the paper.</h2>
+          <p class="paper-name">Do World Models Help Vision–Language Models Anticipate Driving Risks?</p>
+          <p class="paper-by">Harvard University, NVIDIA, University of Toronto, Johns Hopkins University</p>
+          <div class="hero-actions">
+            <a class="btn btn-ink" data-paper href="assets/paper.pdf" target="_blank" rel="noopener">Open the PDF</a>
+            <button type="button" class="btn btn-outline" id="copy-bibtex">Copy BibTeX</button>
+          </div>
+        </div>
+        <div class="paper-side">
+          <details id="abstract">
+            <summary>Abstract</summary>
+            <p>Anticipating hazards gives autonomous vehicles time to respond and requires both semantic scene understanding and prediction of how interactions may evolve. Vision–language models (VLMs) offer semantic reasoning, while world models (WMs) learn to predict future observations or representations. We investigate whether combining these capabilities improves driving safety assessment and which predictive representations are most useful. Our study covers a broad range of WMs, including generative, like Cosmos Predict and Vista, and representation-predictive models, such as VJEPA-2. In our experiments, where we predict whether a safety critical scenario will occur or not using only pre-event observations on the Nexar dashcam dataset, we show that predictive features contributed by WMs improve safety assessment across all evaluated WM–VLM pairings. This benefit also transfers beyond the training dataset to unseen datasets. Our exploration of the design space to combine VLMs and WMs revealed that a simple latent-token concatenation achieves performance comparable to image-space conditioning and supports natural-language safety explanations. WM features improve F1 by 5.2–24.3 percentage points over matched VLM-only baselines across all nine WM–VLM pairings. Cosmos Predict + Qwen3-2B improves F1 over Qwen3-2B alone by up to 15.1 percentage points across three unseen datasets without target-dataset fine-tuning. These findings highlight the value of combining semantic reasoning and learned prediction for anticipatory driving safety.</p>
+          </details>
+          <details id="cite">
+            <summary>BibTeX</summary>
+            <pre id="bibtex"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner"><p>Driving footage: Nexar. Typeface: Overpass (SIL Open Font License).</p><a href="#hero">Back to top</a></div>
+  </footer>
+
+  <dialog class="box" id="box" aria-label="Viewer">
+    <button type="button" class="round box-close" id="box-close" aria-label="Close">✕</button>
+    <div class="box-body" id="box-body"></div>
+    <p class="box-caption" id="box-caption"></p>
+  </dialog>
+</body>
+</html>
